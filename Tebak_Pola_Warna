@@ -1,0 +1,128 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.Random;
+
+public class TebakPolaWarna extends JFrame {
+    private final String[] WARNA = {"Merah", "Hijau", "Biru", "Kuning", "Ungu", "Oranye"};
+    private final Color[] WARNA_OBJEK = {Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW, new Color(128, 0, 128), Color.ORANGE};
+    
+    private JButton[] tombolWarna;
+    private JLabel infoLabel;
+    private JButton mulaiButton;
+    private int[] pola;
+    private int level;
+    private int tebakanSekarang;
+    private Timer timer;
+    private int indeksTampil;
+    
+    public TebakPolaWarna() {
+        setTitle("Tebak Pola Warna");
+        setSize(500, 400);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+        
+        // Panel untuk tombol warna
+        JPanel warnaPanel = new JPanel(new GridLayout(2, 3, 10, 10));
+        warnaPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        tombolWarna = new JButton[6];
+        
+        for (int i = 0; i < 6; i++) {
+            tombolWarna[i] = new JButton(WARNA[i]);
+            tombolWarna[i].setBackground(WARNA_OBJEK[i]);
+            tombolWarna[i].setOpaque(true);
+            tombolWarna[i].setBorderPainted(false);
+            tombolWarna[i].setEnabled(false);
+            final int index = i;
+            tombolWarna[i].addActionListener(e -> tebakWarna(index));
+            warnaPanel.add(tombolWarna[i]);
+        }
+        
+        // Panel untuk kontrol
+        JPanel kontrolPanel = new JPanel();
+        infoLabel = new JLabel("Tekan 'Mulai' untuk memulai permainan");
+        mulaiButton = new JButton("Mulai");
+        mulaiButton.addActionListener(e -> mulaiPermainan());
+        
+        kontrolPanel.add(infoLabel);
+        kontrolPanel.add(mulaiButton);
+        
+        add(warnaPanel, BorderLayout.CENTER);
+        add(kontrolPanel, BorderLayout.SOUTH);
+        
+        // Timer untuk menampilkan pola
+        timer = new Timer(1000, e -> tampilkanPolaBerikutnya());
+        timer.setRepeats(false);
+    }
+    
+    private void mulaiPermainan() {
+        level = 1;
+        pola = new int[20]; // Maksimal 20 level
+        generatePola();
+        mulaiButton.setEnabled(false);
+        infoLabel.setText("Perhatikan pola warna yang muncul!");
+        tampilkanPola();
+    }
+    
+    private void generatePola() {
+        Random rand = new Random();
+        for (int i = 0; i < level; i++) {
+            pola[i] = rand.nextInt(6);
+        }
+    }
+    
+    private void tampilkanPola() {
+        indeksTampil = 0;
+        for (JButton button : tombolWarna) {
+            button.setEnabled(false);
+        }
+        tampilkanPolaBerikutnya();
+    }
+    
+    private void tampilkanPolaBerikutnya() {
+        if (indeksTampil < level) {
+            int warnaIndex = pola[indeksTampil];
+            tombolWarna[warnaIndex].setBackground(Color.WHITE);
+            timer.start();
+            indeksTampil++;
+        } else {
+            // Selesai menampilkan pola, sekarang giliran pemain menebak
+            for (JButton button : tombolWarna) {
+                button.setEnabled(true);
+            }
+            tebakanSekarang = 0;
+            infoLabel.setText("Tebak pola warna! Level " + level);
+        }
+    }
+    
+    private void tebakWarna(int warnaIndex) {
+        if (warnaIndex == pola[tebakanSekarang]) {
+            tebakanSekarang++;
+            if (tebakanSekarang == level) {
+                // Berhasil menebak seluruh pola di level ini
+                level++;
+                if (level > 20) {
+                    infoLabel.setText("Selamat! Anda menyelesaikan semua level!");
+                    mulaiButton.setEnabled(true);
+                } else {
+                    infoLabel.setText("Benar! Level berikutnya...");
+                    generatePola();
+                    Timer delayTimer = new Timer(1000, e -> tampilkanPola());
+                    delayTimer.setRepeats(false);
+                    delayTimer.start();
+                }
+            }
+        } else {
+            // Salah menebak
+            infoLabel.setText("Salah! Game over. Skor akhir: " + (level - 1));
+            mulaiButton.setEnabled(true);
+        }
+    }
+    
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            TebakPolaWarna game = new TebakPolaWarna();
+            game.setVisible(true);
+        });
+    }
+}
